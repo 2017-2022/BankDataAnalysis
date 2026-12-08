@@ -1,0 +1,77 @@
+name: CD
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure SSH key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+      - name: Sync project files to server
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+        run: |
+          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -i ~/.ssh/deploy_key "${SSH_USER}@${SSH_HOST}" \
+            "mkdir -p /opt/bank-data-analysis && rm -rf /opt/bank-data-analysis/src /opt/bank-data-analysis/tests /opt/bank-data-analysis/data"
+          tar czf - --exclude='.git' --exclude='models' . | \
+            ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -i ~/.ssh/deploy_key "${SSH_USER}@${SSH_HOST}" \
+            "tar xzf - -C /opt/bank-data-analysis"
+
+      - name: Build and restart Docker container on port 8004
+        env:
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+        run: |
+          ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -i ~/.ssh/deploy_key "${SSH_USER}@${SSH_HOST}" 'bash -s' <<'ENDSSH'
+          set -e
+          cd /opt/bank-data-analysis
+          docker build --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple -t bank-data-analysis:latest .
+
+          # Remove existing container of this app first so port 8004 can be reused idempotently
+          docker rm -f bank-data-analysis 2>/dev/null || true
+
+          port_in_use() {
+            ss -ltnH 2>/dev/null | grep -q ":$1 " && return 0
+            docker ps --format "{{.Ports}}" 2>/dev/null | grep -q ":$1->" && return 0
+            return 1
+          }
+
+          PORT=""
+          for p in $(seq 8004 8014); do
+            if ! port_in_use "$p"; then
+              PORT="$p"
+              break
+            fi
+          done
+          [ -z "$PORT" ] && { echo "Reserved ports 8004-8014 all in use, aborting deploy"; exit 1; }
+          echo ">> Deploying to host port $PORT"
+
+          docker run -d --name bank-data-analysis --restart unless-stopped -p "${PORT}:8004" bank-data-analysis:latest
+
+          for i in $(seq 1 20); do
+            if curl -fsS "http://localhost:${PORT}/_stcore/health"; then
+              echo ""
+              echo ">> Healthcheck OK on host port ${PORT}"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo ">> Healthcheck failed, container logs:"
+          docker logs bank-data-analysis
+          exit 1
+          ENDSSH

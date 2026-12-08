@@ -8,25 +8,25 @@
 
 ## 当前状态 (最后更新: 2026-12-09 · by AI)
 
-- **阶段**:`第①步（建仓 + 配 Secrets · 等待确认门 1）`
-- **上一步完成**:`已初始化本地 Git 仓库与 GitHub 远程仓库（BankDataAnalysis），完成最小引导提交至 main（含 .gitignore、占位 README.md、standards/、data/）`
-- **下一步 (TODO 第一条)**:`等待用户在 GitHub 仓库配置 Secrets（SSH_PRIVATE_KEY / SSH_HOST / SSH_USER）并确认后，进入第②步切出 feature 分支`
-- **阻塞项**:`确认门 1：等待用户配置 GitHub Secrets（SSH_PRIVATE_KEY / SSH_HOST / SSH_USER）`
+- **阶段**:`第⑤步（触发 PR · 等待 CI 复检与人工 Review）`
+- **上一步完成**:`完成 US-1 工程骨架、最小 Streamlit 入口、Dockerfile、CI/CD 配置及单元测试，本地 CI 自检全绿（5 passed，覆盖率 100.00%）`
+- **下一步 (TODO 第一条)**:`等待 GitHub Actions CI 全绿并由人工 Review 合并 PR #1；合并后进入第⑥步监控 CD 自动部署至 8004 端口`
+- **阻塞项**:`无（等待确认门 3/4）`
 
 ---
 
 ## 待办清单 (TODO, 按优先级)
 
 1. - [x] **确认门 0**: 用户已确认 `standards/00-project-context.md` 与 `standards/01-requirements.md`
-2. - [ ] **第①步 · 配 Secrets（确认门 1）**: 用户在 GitHub 仓库配置 `SSH_PRIVATE_KEY`、`SSH_HOST`、`SSH_USER`，并确认已配置（AI 用 `gh secret list` 核对）
-3. - [ ] **第②步 · 开 feature 分支**: 从 `main` 切出第一条功能分支（如 `feature/1-init-engineering-cicd`）并向用户确认分支名
-4. - [ ] **第③步 · 模块 1（工程骨架与 CI/CD）**: 编写 `pyproject.toml`、`requirements.txt`、`requirements-dev.txt`、`Dockerfile`、`.dockerignore`、`.github/workflows/ci.yml` 与 `cd.yml`（端口 8004，健康检查 `/_stcore/health`），并逐模块汇报
-5. - [ ] **第③步 · 模块 2（数据处理与分析逻辑）**: 实现 `src/data_loader.py`（数据加载、校验、多维筛选与统计分析）及 `tests/test_data_loader.py`
-6. - [ ] **第③步 · 模块 3（离线训练与在线推理）**: 实现 `src/trainer.py`（离线训练、元数据导出、`--check-auc` >= 0.75 门禁）和 `src/predictor.py`（点选特征构造与预测推理）及对应单元测试
-7. - [ ] **第③步 · 模块 4（Streamlit 双功能页面）**: 实现 `app.py`（数据分析交互页面 + 点选式在线认购预测页面）与交互冒烟测试
-8. - [ ] **第④步 · 本地 CI 自检**: 由 AI 执行 `ruff format --check .`、`ruff check .`、`pytest --cov=src --cov-fail-under=80`、`python -m src.trainer --check-auc`，全绿后汇报
-9. - [ ] **第⑤步 · 触发 PR**: 推送分支并 `gh pr create` 发起 PR，监控 GitHub Actions CI（含 `docker build`）复检全绿并汇报 PR 链接
-10. - [ ] **第⑥步 · 人工审核 → 合并 → CD**: 停下等待人类 Review 与合并 PR；合并后监控 CD 自动部署到服务器 `8004` 端口并汇报 `/_stcore/health` 健康检查与访问地址
+2. - [x] **第①步 · 配 Secrets（确认门 1）**: 已通过 `gh secret list` 确认 `SSH_PRIVATE_KEY`、`SSH_HOST`、`SSH_USER` 已配置
+3. - [x] **第②步 · 开 feature 分支**: 已从 `main` 切出 `feature/1-init-engineering-cicd`（关联 Issue #1）并获确认
+4. - [x] **第③步 · 模块 1（工程骨架与 CI/CD）**: 已编写 `pyproject.toml`、`requirements.txt`、`requirements-dev.txt`、`Dockerfile`、`.dockerignore`、`.github/workflows/ci.yml` & `cd.yml`、`src/config.py`、`app.py` 与单元测试
+5. - [x] **第③/④步 · 本地 CI 自检（确认门 3/4）**: `ruff format --check .`、`ruff check .`、`pytest --cov=src --cov-fail-under=80` 全部通过（5 passed，覆盖率 100.00%）并获用户确认
+6. - [ ] **第⑤步 · 触发 PR（US-1）**: 推送 `feature/1-init-engineering-cicd` 并发起 PR（`closes #1`），监控 CI（含 `docker build`）复检全绿并停下等待人工 Review
+7. - [ ] **第⑥步 · 人工审核 → 合并 → CD（US-1）**: 停下等待人类 Review 与合并 PR；合并后监控 CD 自动部署到 `8004` 端口并验证 `/_stcore/health`
+8. - [ ] **后续迭代 · 模块 2（US-2 数据分析页）**: 切新分支实现 `src/data_loader.py` + Streamlit 数据分析交互页 + 单测
+9. - [ ] **后续迭代 · 模块 3（US-3 离线训练与门禁）**: 切新分支实现 `src/trainer.py`（`--check-auc` >= 0.75）+ 单测
+10. - [ ] **后续迭代 · 模块 4（US-4 点选式在线预测）**: 切新分支实现 `src/predictor.py` + Streamlit 点选式在线预测页 + 端到端测试
 
 ---
 
@@ -43,12 +43,15 @@
 
 ## 已知坑 (GOTCHAS)
 
-- 暂无真实运行踩坑记录（后续如遇 Conda ToS、Windows GBK 输出编码、Docker 端口冲突或 CI 路径问题将按“现象-根因-解决-验证”格式追加至此）。
+- **Windows Conda 服务条款报错（`CondaToSNonInteractiveError`）**：新建 Python 3.11 环境前需先对 `main`/`r`/`msys2` 三个渠道各执行一次 `conda tos accept --override-channels --channel ...`；已按规范执行并通过验证。
+- **`AppTest.from_file("app.py")` 相对路径解析**：在 `tests/test_app_smoke.py` 中直接传 `"app.py"` 会被解析为 `tests/app.py` 导致 `FileNotFoundError`；改用 `Path(__file__).resolve().parent.parent / "app.py"` 后通过验证。
 
 ---
 
 ## 里程碑 (DONE)
 
+- [x] **2026-12-09**: 完成 US-1（模块 1）工程骨架与 CI/CD 编写，新建本地 conda `bankdata`（Python 3.11.18）并完成本地 CI 自检（`ruff format --check .`、`ruff check .`、`pytest --cov=src --cov-fail-under=80` 全部通过：5 passed，覆盖率 100.00%）。
+- [x] **2026-12-09**: 确认 Gate 1 通过（`gh secret list` 核对 3 个 SSH Secrets 就绪），创建 Issue #1 并切出 `feature/1-init-engineering-cicd` 分支。
 - [x] **2026-12-09**: 完成第①步建仓动作：初始化本地 `main` 分支最小引导提交，创建 GitHub 远程仓库并推送，停在确认门 1 等待配置 Secrets。
 - [x] **2026-12-08**: 完成 `standards/` 全套规范阅读与 `data/` 数据集勘察（`train.csv` 22,500 行 / `test.csv` 7,500 行），填妥 `00-project-context.md`、`01-requirements.md` 与 `PROGRESS.md` 第一批 TODO，停下等待用户确认。
 
