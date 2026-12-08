@@ -89,7 +89,7 @@ BankDataAnalysis/
 | 占位符 | 本项目取值 | 说明 |
 |---|---|---|
 | `<APP>` | `bank-data-analysis` | 应用名 / Docker 镜像名 / 容器名 |
-| `<DEPLOY_DIR>` | `/opt/bank-data-analysis` | 服务器部署目录（可根据服务器实际情况调整） |
+| `<DEPLOY_DIR>` | `$HOME/bank-data-analysis` | 服务器部署目录（使用当前 SSH 用户家目录，避免非 root 用户 `/opt` 无写权限） |
 | `<PORT>` | `8004` | 主服务端口与容器内监听端口（用户指定 8004） |
 | `<PORT_MAX>` | `8014` | 主机端口占用时的自动回退上限（预留区间 8004~8014） |
 | `<PYVER>` | `3.11` | Python 运行时版本 |

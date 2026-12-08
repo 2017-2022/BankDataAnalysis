@@ -26,10 +26,10 @@ jobs:
           SSH_HOST: ${{ secrets.SSH_HOST }}
         run: |
           ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -i ~/.ssh/deploy_key "${SSH_USER}@${SSH_HOST}" \
-            "mkdir -p /opt/bank-data-analysis && rm -rf /opt/bank-data-analysis/src /opt/bank-data-analysis/tests /opt/bank-data-analysis/data"
+            'mkdir -p "$HOME/bank-data-analysis" && rm -rf "$HOME/bank-data-analysis/src" "$HOME/bank-data-analysis/tests" "$HOME/bank-data-analysis/data"'
           tar czf - --exclude='.git' --exclude='models' . | \
             ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -i ~/.ssh/deploy_key "${SSH_USER}@${SSH_HOST}" \
-            "tar xzf - -C /opt/bank-data-analysis"
+            'tar xzf - -C "$HOME/bank-data-analysis"'
 
       - name: Build and restart Docker container on port 8004
         env:
@@ -38,7 +38,7 @@ jobs:
         run: |
           ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -i ~/.ssh/deploy_key "${SSH_USER}@${SSH_HOST}" 'bash -s' <<'ENDSSH'
           set -e
-          cd /opt/bank-data-analysis
+          cd "$HOME/bank-data-analysis"
           docker build --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple -t bank-data-analysis:latest .
 
           # Remove existing container of this app first so port 8004 can be reused idempotently
@@ -66,6 +66,7 @@ jobs:
             if curl -fsS "http://localhost:${PORT}/_stcore/health"; then
               echo ""
               echo ">> Healthcheck OK on host port ${PORT}"
+              docker ps --filter name=bank-data-analysis --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
               exit 0
             fi
             sleep 2
